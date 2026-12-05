@@ -1,0 +1,10 @@
+type: layers
+title: "Dalla esposizione al danno polmonare"
+desc: "Livelli sovrapposti di fattori dell'ospite, esposizione e risposta infiammatoria."
+layers:
+  - label: "Ospite"
+    items: ["Età avanzata", "Immunodepressione", "Comorbilità", "Fumo", "Stato funzionale"]
+  - label: "Esposizione"
+    items: ["Patogeni respiratori", "Aspirazione", "Ambiente nosocomiale", "Viaggi", "Animali"]
+  - label: "Risposta"
+    items: ["Infiammazione alveolare", "Essudato", "Consolidamento", "Ipossia", "Sepsi"]

@@ -1,0 +1,39 @@
+type: flow
+title: "Percorso diagnostico e terapeutico"
+desc: "Algoritmo schematico dalla presentazione clinica alla scelta del sito di cura."
+direction: vertical
+nodes:
+  - id: suspect
+    label: "Sospetta polmonite: sintomi respiratori e infiltrato"
+    kind: start
+  - id: severity
+    label: "Valutazione della gravità e delle comorbilità"
+    kind: decision
+  - id: outpatient
+    label: "Cura ambulatoriale"
+    kind: process
+  - id: admit
+    label: "Ricovero ordinario"
+    kind: process
+  - id: icu
+    label: "Terapia intensiva"
+    kind: warning
+  - id: reassess
+    label: "Rivalutazione a 48–72 h"
+    kind: decision
+  - id: improve
+    label: "Miglioramento: proseguire e pianificare la dimissione"
+    kind: end
+  - id: fail
+    label: "Fallimento: rivalutare diagnosi, complicanze e resistenze"
+    kind: warning
+edges:
+  - {from: suspect, to: severity}
+  - {from: severity, to: outpatient, label: "basso rischio"}
+  - {from: severity, to: admit, label: "rischio intermedio"}
+  - {from: severity, to: icu, label: "grave"}
+  - {from: outpatient, to: reassess}
+  - {from: admit, to: reassess}
+  - {from: icu, to: reassess}
+  - {from: reassess, to: improve, label: "risposta"}
+  - {from: reassess, to: fail, label: "non risposta"}

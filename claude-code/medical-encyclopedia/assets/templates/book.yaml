@@ -1,0 +1,62 @@
+# ============================================================================
+# Medical Encyclopedia — book.yaml
+# Copy this file into the project root and edit every field.
+# ============================================================================
+
+title: "Titolo dell'opera"
+subtitle: "Voce enciclopedica"          # e.g. "Trattato enciclopedico"
+authors:
+  - "Nome Cognome"
+edition: "1.0"
+date: "2026-12-05"                       # publication date (ISO)
+literature_cutoff: "2026-12-05"          # last date literature was checked
+
+language: it                             # it | en (templates are bilingual)
+profile: entry                           # entry | treatise
+length: standard                         # brief | standard | monograph | treatise
+dimension: standard                      # scheda | standard | monografia | custom
+target_pages: 30                         # optional page target (validation)
+imaging: required                        # required | optional
+imaging_count: 0                         # instrumental images (validation)
+audience: clinician                      # clinician | student | patient
+jurisdiction: "IT/EU"                    # IT/EU | US | UK | international
+publisher: ""
+
+description: >
+  Breve descrizione dell'opera, usata nella pagina iniziale del sito e nei
+  metadati EPUB.
+
+license: "© 2026 Nome Cognome. Tutti i diritti riservati."
+# Other options:
+# license: "CC BY 4.0"
+# license: "CC BY-NC-SA 4.0"
+
+accent: "#0b6e69"                        # any accessible accent colour
+
+disclaimer: >
+  Quest'opera è materiale educativo e di riferimento. Non sostituisce il
+  giudizio clinico, le linee guida locali, il foglietto illustrativo o la
+  consulenza di un professionista sanitario. Le dosi e le indicazioni vanno
+  verificate sulla fonte primaria e adattate al singolo paziente.
+
+# Optional: a cover image. If omitted, build.py generates a typographic PNG.
+# cover: "figures/cover.png"
+
+# Optional: override section names used by validate.py (profile: entry).
+# required_sections:
+#   - "Punti chiave"
+#   - "Definizione"
+#   - "Epidemiologia"
+#   - "Eziologia"
+#   - "Fisiopatologia"
+#   - "Presentazione clinica"
+#   - "Diagnosi"
+#   - "Trattamento"
+#   - "Prevenzione"
+#   - "Prognosi"
+#   - "Riferimenti"
+
+# Optional: chapters enumerated in the TOC even if the file has no `part`.
+# parts:
+#   - "Parte I — Fondamenti"
+#   - "Parte II — Diagnosi"

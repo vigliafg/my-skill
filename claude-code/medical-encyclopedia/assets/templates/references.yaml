@@ -1,0 +1,36 @@
+# ============================================================================
+# Medical Encyclopedia — references.yaml
+# One record per source. The builder numbers by first citation.
+# Required: key, title, year, and at least one of doi / pmid / isbn / url.
+# Verify every record before adding it. Never invent an identifier.
+# ============================================================================
+
+# - key: idsa2019
+#   type: guideline
+#   authors: "Metlay JP; Waterer GW; Long AC; et al."
+#   title: "Diagnosis and Treatment of Adults with Community-acquired Pneumonia"
+#   journal: "Am J Respir Crit Care Med"
+#   year: 2019
+#   volume: "200"
+#   issue: "7"
+#   pages: "e45-e67"
+#   doi: "10.1164/rccm.201908-1581ST"
+#   pmid: "31573350"
+#
+# - key: who2023
+#   type: report
+#   authors: "World Health Organization"
+#   title: "Title of the report"
+#   year: 2023
+#   url: "https://www.who.int/publications/..."
+#   accessed: "2026-12-05"
+#
+# - key: book2024
+#   type: book
+#   authors: "Cognome N, Cognome M"
+#   title: "Title of the book"
+#   edition: "3rd"
+#   place: "Milano"
+#   publisher: "Editore"
+#   year: 2024
+#   isbn: "978-..."

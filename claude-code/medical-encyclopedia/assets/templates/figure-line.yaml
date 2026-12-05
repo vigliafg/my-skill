@@ -1,0 +1,22 @@
+type: line
+title: "Andamento temporale"
+desc: "Serie illustrative: sostituire con dati verificati e citare la fonte."
+x_label: "Anno"
+y_label: "Casi per 100.000"
+series:
+  - label: "Popolazione generale"
+    points:
+      - {x: 2018, y: 42}
+      - {x: 2019, y: 45}
+      - {x: 2020, y: 38}
+      - {x: 2021, y: 35}
+      - {x: 2022, y: 47}
+      - {x: 2023, y: 51}
+  - label: "Età ≥ 65 anni"
+    points:
+      - {x: 2018, y: 120}
+      - {x: 2019, y: 128}
+      - {x: 2020, y: 105}
+      - {x: 2021, y: 98}
+      - {x: 2022, y: 133}
+      - {x: 2023, y: 142}

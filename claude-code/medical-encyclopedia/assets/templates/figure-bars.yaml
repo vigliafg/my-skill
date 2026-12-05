@@ -1,0 +1,10 @@
+type: bars
+title: "Tasso di mortalità per fascia di età"
+desc: "Valori illustrativi: sostituire con dati verificati e citare la fonte."
+unit: "%"
+orientation: vertical
+series:
+  - {label: "18–49 anni", value: 0.7}
+  - {label: "50–64 anni", value: 2.1}
+  - {label: "65–79 anni", value: 6.4}
+  - {label: "≥ 80 anni", value: 12.8}

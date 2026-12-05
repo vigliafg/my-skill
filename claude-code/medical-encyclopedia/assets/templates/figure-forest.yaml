@@ -1,0 +1,17 @@
+type: forest
+title: "Effetto di un intervento sulla mortalità"
+desc: "Dati illustrativi: sostituire con stime reali estratte dalle fonti citate."
+x_label: "OR (IC 95%)"
+null: 1
+scale: log
+null_label: "nessun effetto"
+studies:
+  - {label: "Studio A (2018)", effect: 0.82, low: 0.61, high: 1.10, weight: 22}
+  - {label: "Studio B (2019)", effect: 0.71, low: 0.52, high: 0.97, weight: 31}
+  - {label: "Studio C (2021)", effect: 0.95, low: 0.70, high: 1.29, weight: 18}
+  - {label: "Studio D (2023)", effect: 0.78, low: 0.60, high: 1.01, weight: 27}
+summary:
+  label: "Totale (modello casuale)"
+  effect: 0.81
+  low: 0.69
+  high: 0.95
