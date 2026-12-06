@@ -7,6 +7,8 @@ Usage: python3 check_epub.py book.epub
 from __future__ import annotations
 
 import argparse
+import posixpath
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -122,6 +124,44 @@ def check(path: Path) -> int:
 
     if not any(n.endswith("toc.ncx") for n in names):
         warnings.append("toc.ncx missing (EPUB2 fallback)")
+
+    # Every <img> must resolve to a file inside the archive and to an OPF
+    # manifest item. This is the check that would have caught the old bug where
+    # SVG figures were inlined and then vanished in readers that ignore inline
+    # SVG, leaving only the caption.
+    manifest_set = set(manifest_files)
+    img_refs = 0
+    inline_svg = 0
+    for name in names:
+        if not name.endswith((".xhtml", ".html")):
+            continue
+        data = z.read(name).decode("utf-8", "ignore")
+        inline_svg += len(re.findall(r"<svg\b", data, re.I))
+        base = posixpath.dirname(name)
+        for m in re.finditer(r'<img\b[^>]*\bsrc="([^"]+)"', data, re.I):
+            src = m.group(1).strip()
+            if not src or src.startswith(("data:", "http://", "https://")):
+                continue
+            img_refs += 1
+            target = posixpath.normpath(posixpath.join(base, src))
+            if target not in names:
+                errors.append(f"{name}: image not found in EPUB: {target}")
+            elif target not in manifest_set:
+                errors.append(f"{name}: image missing from OPF manifest: {target}")
+    if img_refs == 0:
+        warnings.append("no <img> references found; check that figures are present")
+    if inline_svg:
+        warnings.append(
+            f"{inline_svg} inline <svg> element(s) found: some EPUB readers do "
+            "not render them; keep SVG as external image files"
+        )
+
+    # SVG manifest entries need the right media type.
+    for item in opf.findall(".//opf:manifest/opf:item", NS):
+        href = item.get("href") or ""
+        mime = item.get("media-type") or ""
+        if href.lower().endswith(".svg") and mime != "image/svg+xml":
+            errors.append(f"OPF manifest: SVG {href} has media-type {mime!r}")
 
     # Unreferenced files (except mimetype/container).
     referenced = set(manifest_files)

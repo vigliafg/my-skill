@@ -27,26 +27,50 @@ except ImportError:  # pragma: no cover
 # Design tokens (fallbacks match assets/styles/book.css)
 # ---------------------------------------------------------------------------
 
-INK = "var(--ink, #1f2328)"
-MUTED = "var(--muted, #5b6570)"
-LINE = "var(--line, #d9d4c8)"
-PAPER = "var(--paper, #fbfaf7)"
-SURFACE = "var(--surface, #ffffff)"
-ACCENT = "var(--accent, #0b6e69)"
-ACCENT_SOFT = "var(--accent-soft, #e6f2f0)"
-WARN = "var(--warn, #9a3412)"
-WARN_SOFT = "var(--warn-soft, #fff1e6)"
-DANGER = "var(--danger, #b91c1c)"
-DANGER_SOFT = "var(--danger-soft, #fdecec)"
-INFO = "var(--info, #1d4ed8)"
-INFO_SOFT = "var(--info-soft, #eef2ff)"
-OK = "var(--ok, #166534)"
-OK_SOFT = "var(--ok-soft, #ecfdf3)"
+INK = "var(--ink)"
+MUTED = "var(--muted)"
+LINE = "var(--line)"
+PAPER = "var(--paper)"
+SURFACE = "var(--surface)"
+ACCENT = "var(--accent)"
+ACCENT_SOFT = "var(--accent-soft)"
+WARN = "var(--warn)"
+WARN_SOFT = "var(--warn-soft)"
+DANGER = "var(--danger)"
+DANGER_SOFT = "var(--danger-soft)"
+INFO = "var(--info)"
+INFO_SOFT = "var(--info-soft)"
+OK = "var(--ok)"
+OK_SOFT = "var(--ok-soft)"
+
+# `:root:not(html)` matches the SVG document root when the file is opened
+# standalone, but never matches when the SVG is inlined in an HTML page (whose
+# root is <html>). The same palette therefore serves both cases without
+# overriding the page's dark-mode tokens.
+SVG_TOKENS = """
+  :root:not(html) {
+    --paper: #f3eee2;
+    --surface: #fdf9ef;
+    --ink: #1d1c18;
+    --muted: #6d6558;
+    --line: #dcd2bf;
+    --accent: #135e57;
+    --accent-soft: #e4efec;
+    --warn: #8a4b1f;
+    --warn-soft: #fbeee1;
+    --danger: #a62b2b;
+    --danger-soft: #fbe9e6;
+    --info: #244f86;
+    --info-soft: #eaf0f8;
+    --ok: #2f6340;
+    --ok-soft: #e9f2e8;
+  }
+"""
 
 FONT = ("ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, "
         "'Helvetica Neue', Arial, sans-serif")
 
-SVG_STYLE = f"""
+SVG_STYLE = f"""{SVG_TOKENS}
   .ink {{ fill: {INK}; }}
   .muted {{ fill: {MUTED}; }}
   .accent {{ fill: {ACCENT}; }}
@@ -58,7 +82,7 @@ SVG_STYLE = f"""
   .warn {{ fill: {WARN}; }}
   .warn-stroke {{ stroke: {WARN}; }}
   .surface {{ fill: {SURFACE}; }}
-  text {{ font-family: {FONT}; }}
+  text {{ font-family: var(--sans, {FONT}); }}
 """
 
 
@@ -75,7 +99,7 @@ def _classes_for(fill: str) -> str:
 
 
 def esc(text) -> str:
-    return escape(str(text), {'"': "&quot;"})
+    return escape(str(text).replace("'", "’"), {'"': "&quot;"})
 
 
 def wrap(text: str, max_chars: int) -> list[str]:
@@ -610,7 +634,7 @@ def render_forest(spec):
                     f'width="{size:.1f}" height="{size:.1f}" fill="{ACCENT}" '
                     f'stroke="{PAPER}" stroke-width="1"/>')
         body.append(text_block(width - 16, y + 4,
-                               [f"{eff:g} ({low:g}–{high:g})"], 12, MUTED,
+                               [f"{eff:g} ({low:g}-{high:g})"], 12, MUTED,
                                anchor="end"))
     summary = spec.get("summary")
     if summary:

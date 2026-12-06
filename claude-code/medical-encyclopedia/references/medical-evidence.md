@@ -218,7 +218,12 @@ For renal dosing, state the eGFR/CrCl threshold and the adjustment.
 - Never generate a fake radiograph, histology slide or patient photograph.
 - Redraw a concept as a schematic rather than copying a figure.
 
-**Sourcing instrumental images (RX/CT/MRI/echo).**
+**Sourcing instrumental images (RX/CT/MRI/DXA/echo).**
+
+**Default:** a monografia includes **6–10 licensed instrumental images**
+(2–3 for a standard entry, 1–2 for a scheda). Sourcing is part of the work,
+not an optional add-on. If none can be licensed, say so explicitly and mark
+the entry incomplete.
 
 1. Find an open-access case report with the relevant modality:
    `brucellosis[tiab] AND (MRI[tiab] OR tomography[tiab] OR echocardiography[tiab]) AND "open access"[filter]`
@@ -258,7 +263,31 @@ img-01-mri.jpg:
 - Do not scrape hospitals' websites or use images from papers without a
   licence, even if the article is free to read.
 
-### 7.3 Output licence
+### 7.3 AI-generated illustrations
+
+AI illustrations are permitted only as **original didactic art**, never as
+clinical evidence.
+
+- Caps: **10 for a monografia, 3 for a standard entry, 2 for a scheda**;
+  `illustrate.py` refuses more and the validator treats more as an error.
+- Generate only through `illustrate.py`, so the model, prompt, in-image
+  caption, date, cost and licence land in `figures/credits.yaml`. Do not paste
+  an image from a chat UI.
+- The prompt must describe one anatomical/physiological/pathophysiological
+  concept. The artwork itself is wordless; `illustrate.py` composites the single
+  short `internal_caption` (≤90 characters, book language) into a clean bottom
+  band. No labels, arrows, signatures, watermarks or borders. The Markdown
+  caption below expands it.
+- Never depict a real patient, a named person, a specific copyrighted plate, a
+  fake radiograph, histology or photograph.
+- Review against the text and a standard reference; regenerate if a structure
+  is wrong. Only then set `reviewed_against_text: true`.
+- Caption as an original AI illustration; never let it stand in for an
+  instrumental image or count toward `imaging_count`.
+- Check the current FLUX/OpenRouter terms for the intended use (especially
+  commercial). The generated file is model output, not a CC-licensed work.
+
+### 7.4 Output licence
 
 `book.yaml.license` governs the book, not the sources. A restrictive output
 licence does not remove the attribution obligations of CC BY sources. Include
@@ -267,14 +296,23 @@ material.
 
 ## 8. Quality checklist before build
 
+- [ ] A monografia has at least 25,000 words (target 25,000–35,000).
+- [ ] A monografia has 6–10 licensed instrumental images (2–3 standard, 1–2
+      scheda), each with source, licence and URL in `figures/credits.yaml`.
 - [ ] Every chapter has key points and references.
 - [ ] Every treatment claim has a source.
 - [ ] Every dose has population, route, frequency, duration and caveat.
 - [ ] Red flags present in clinical chapters.
 - [ ] Special populations covered.
 - [ ] Controversies and evidence gaps stated.
+- [ ] AI illustrations within cap (10/3/2), Netter style, `.illustration`,
+      legible `internal_caption`, credited and `reviewed_against_text: true`;
+      none used as clinical imaging.
 - [ ] Date cut-off stated.
 - [ ] Disclaimer present.
 - [ ] No fabricated references, images or patient data.
 - [ ] Licences recorded for non-original material.
-- [ ] Validator exits 0; EPUB checker exits 0.
+- [ ] Validator exits 0; EPUB checker exits 0; export checker exits 0.
+- [ ] No figure shows only its caption in EPUB or PDF.
+- [ ] HTML sidebar, EPUB nav and PDF outline carry the same h2–h4 TOC.
+- [ ] Delivery tree present under `deploy/home/<entry>/<document-type>/`.

@@ -7,7 +7,8 @@ Usage:
 
 Requires: chromium (or chromium-browser/google-chrome), pdftotext, ghostscript.
 The PDF must be printed from the monolithic HTML, so page order matches the
-book chapters. Headings are located by scanning page text.
+book chapters. Headings (h2–h4) are located by scanning page text; the outline
+is nested to the same depth as the HTML sidebar and the EPUB nav.
 """
 
 from __future__ import annotations
@@ -23,6 +24,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
+
+
+def t_references(book) -> str:
+    return build.t(book, "references")
+
+
+def _descendants(children: list) -> int:
+    total = 0
+    for _, _, kids in children:
+        total += 1 + _descendants(kids)
+    return total
 
 
 def norm(value: str) -> str:
@@ -102,49 +114,64 @@ def main(argv=None) -> int:
 
     root = Path(args.project).expanduser().resolve()
     out = Path(args.out).expanduser().resolve()
-    pdf = Path(args.pdf).expanduser().resolve() if args.pdf else out
-    if not pdf.exists():
+    if args.pdf:
+        pdf = Path(args.pdf).expanduser().resolve()
+        if not pdf.exists():
+            ap.error(f"PDF not found: {pdf}")
+    else:
         if not args.html:
             ap.error("provide --pdf or --html")
+        pdf = out
+        # Always reprint from HTML: reusing an existing PDF would preserve its
+        # old outline and append a second copy of every bookmark.
+        if pdf.exists():
+            pdf.unlink()
         print_pdf(Path(args.html).expanduser().resolve(), pdf)
 
     book = build.load_book(root)
     total = page_count(pdf)
     pages = [page_text(pdf, i) for i in range(1, total + 1)]
 
-    # (level, title, page) where level 0 = chapter, 1 = section
-    entries: list[tuple[int, str, int]] = []
+    # A node is (title, page, children). Chapters contain the same heading tree
+    # the HTML sidebar renders, so the PDF outline matches the HTML/EPUB TOC.
+    def collect(nodes: list[dict], cursor: int):
+        out = []
+        for node in nodes:
+            h = node["h"]
+            page = find_page(pages, h.title, cursor)
+            cursor = page
+            label = f"{h.number} {h.title}" if h.number else h.title
+            children, cursor = collect(node["children"], cursor)
+            out.append((label, page, children))
+        return out, cursor
+
+    entries: list[tuple[str, int, list]] = []
     cursor = args.skip_pages + 1
     for ch in book.chapters:
         page = find_page(pages, ch.title, cursor)
         cursor = page
-        sections = [h for h in ch.headings if h.level in (2, 3)]
-        entries.append((0, f"{ch.number}. {ch.title}" if ch.number > 0 else ch.title, page))
-        for h in sections:
-            p = find_page(pages, h.title, cursor)
-            cursor = p
-            label = f"{h.number} {h.title}" if h.number else h.title
-            entries.append((1, label, p))
-    ref_page = find_page(pages, "Riferimenti bibliografici", cursor)
-    entries.append((0, "Riferimenti bibliografici", ref_page))
+        label = f"{ch.number}. {ch.title}" if ch.number > 0 else ch.title
+        children, cursor = collect(build.section_tree(ch), cursor)
+        entries.append((label, page, children))
+    ref_label = t_references(book)
+    ref_page = find_page(pages, ref_label, cursor)
+    if ref_page == cursor and not any(
+            "riferimenti" in p.lower() or "references" in p.lower()
+            for p in pages[cursor - 1:]):
+        ref_page = find_page(pages, "References", cursor)
+    entries.append((ref_label, ref_page, []))
 
-    # Build pdfmark. A chapter with /Count N is followed by N section entries.
-    lines: list[str] = []
-    i = 0
-    while i < len(entries):
-        level, title, page = entries[i]
-        if level == 0:
-            children = 0
-            j = i + 1
-            while j < len(entries) and entries[j][0] == 1:
-                children += 1
-                j += 1
-            count = f" /Count {children}" if children else ""
+    def emit(items: list[tuple[str, int, list]]) -> list[str]:
+        lines: list[str] = []
+        for title, page, children in items:
+            count = f" /Count {len(children)}" if children else ""
             lines.append(f"[ /Title {pdf_string(title)}{count} /Page {page} /OUT pdfmark")
-            i += 1
-        else:
-            lines.append(f"[ /Title {pdf_string(title)} /Page {page} /OUT pdfmark")
-            i += 1
+            lines.extend(emit(children))
+        return lines
+
+    lines = emit(entries)
+    total_entries = sum(1 + _descendants(c) for _, _, c in entries)
+    leaf_entries = sum(_descendants(c) for _, _, c in entries)
 
     with tempfile.TemporaryDirectory() as td:
         marks = Path(td) / "outline.ps"
@@ -158,9 +185,9 @@ def main(argv=None) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(tmp_out, out)
 
-    print(f"wrote {out} with {len(entries)} outline entries "
-          f"({sum(1 for e in entries if e[0] == 0)} chapters, "
-          f"{sum(1 for e in entries if e[0] == 1)} sections)")
+    print(f"wrote {out} with {total_entries} outline entries "
+          f"({len(entries)} chapters, {total_entries - len(entries)} sections "
+          "and subsections)")
     return 0
 
 

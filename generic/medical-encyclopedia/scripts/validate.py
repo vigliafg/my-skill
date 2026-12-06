@@ -36,7 +36,6 @@ PLACEHOLDERS = re.compile(
     r"\b(TODO|TBD|FIXME|Lorem ipsum|da completare|placeholder|XXX)\b",
     re.I,
 )
-
 LENGTH_TARGETS = {
     "brief": (2_500, 6_000),
     "standard": (6_000, 25_000),
@@ -82,7 +81,21 @@ def check_book_meta(book: build.Book, rep: Report) -> None:
     if meta.get("profile") not in ("entry", "treatise"):
         rep.warn("book.yaml: profile should be 'entry' or 'treatise'")
     if meta.get("length") not in LENGTH_TARGETS:
-        rep.warn("book.yaml: length should be brief/standard/treatise")
+        rep.warn("book.yaml: length should be brief/standard/monograph/treatise")
+    if meta.get("illustrations") not in (None, "allowed", "required", "off"):
+        rep.warn("book.yaml: illustrations should be allowed/required/off")
+    doc_type = build.document_type(book)
+    cap = build.illustration_limit(book)
+    try:
+        declared_max = int(meta.get("illustration_max", cap))
+    except (TypeError, ValueError):
+        declared_max = cap
+        rep.warn("book.yaml: illustration_max must be an integer")
+    if declared_max > cap:
+        rep.warn(
+            f"book.yaml: illustration_max {declared_max} exceeds the {doc_type} "
+            f"limit of {cap} AI illustrations per document"
+        )
     if not meta.get("disclaimer"):
         rep.warn("book.yaml: no explicit disclaimer; the build will use the default")
     cover = meta.get("cover")
@@ -167,6 +180,42 @@ def check_figures(book: build.Book, rep: Report) -> None:
     credits = build.load_yaml(credits_path, {}) if credits_path.exists() else {}
     if not isinstance(credits, dict):
         credits = {}
+    referenced = {Path(f.src).name for f in book.figures.values()
+                  if Path(f.src).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif")}
+    illustrations = build.illustration_credits(book)
+
+    cap = build.illustration_limit(book)
+    if len(illustrations) > cap:
+        rep.error(
+            f"too many AI illustrations: {len(illustrations)} recorded in "
+            f"figures/credits.yaml; the {build.document_type(book)} limit is "
+            f"{cap} per document"
+        )
+    mode = book.meta.get("illustrations", "allowed")
+    if mode == "off" and illustrations:
+        rep.error("book.yaml sets illustrations: off but AI illustrations are present")
+    if mode == "required" and not illustrations:
+        rep.warn("book.yaml sets illustrations: required but none are recorded")
+    for name, entry in illustrations.items():
+        if name not in referenced:
+            rep.warn(f"AI illustration {name} is recorded but not referenced by any figure")
+        if not entry.get("license"):
+            rep.error(f"AI illustration {name}: credit has no license")
+        for field in ("model", "prompt"):
+            if not entry.get(field):
+                rep.warn(f"AI illustration {name}: credit has no {field}")
+        if not entry.get("internal_caption"):
+            rep.warn(
+                f"AI illustration {name}: no internal_caption; illustrations "
+                "should carry a short explanatory caption inside the image "
+                "(the Markdown caption then expands it)"
+            )
+        if entry.get("reviewed_against_text") is not True:
+            rep.warn(
+                f"AI illustration {name}: not reviewed against the text; "
+                "set reviewed_against_text: true after anatomical/clinical review"
+            )
+
     for fig in book.figures.values():
         where = fig.chapter
         path = (book.root / fig.src).resolve()
@@ -188,18 +237,56 @@ def check_figures(book: build.Book, rep: Report) -> None:
                 rep.error(f"{where}: raster figure {fig.id} missing credit in figures/credits.yaml")
             elif not isinstance(entry, dict) or not entry.get("license"):
                 rep.warn(f"{where}: raster figure {fig.id} credit has no license")
+            elif ("illustration" not in fig.classes.split()
+                  and path.name not in illustrations):
+                if not entry.get("source"):
+                    rep.warn(f"{where}: instrumental image {fig.id} credit has no source")
+                if not entry.get("url"):
+                    rep.warn(f"{where}: instrumental image {fig.id} credit has no URL")
+            if "illustration" not in fig.classes.split() and path.name in illustrations:
+                rep.warn(
+                    f"{where}: figure {fig.id} is an AI illustration but lacks the "
+                    ".illustration class and may be mistaken for a clinical image"
+                )
 
-    if book.meta.get("imaging") == "required":
-        declared = book.meta.get("imaging_count")
-        raster = sum(1 for f in book.figures.values()
-                     if Path(f.src).suffix.lower() in
-                     (".png", ".jpg", ".jpeg", ".webp", ".gif"))
-        count = int(declared) if declared else raster
-        if count < 2:
-            rep.warn(
-                "clinical entry has fewer than 2 instrumental images; add 2–3 "
-                "licensed RX/CT/MRI/echo images (or set imaging: optional)"
-            )
+    doc_type = build.document_type(book)
+    minimum_imaging = {"monografia": 6, "standard": 2, "scheda": 1}.get(
+        doc_type, 2)
+    raster = [f for f in book.figures.values()
+              if Path(f.src).suffix.lower() in
+              (".png", ".jpg", ".jpeg", ".webp", ".gif")
+              and Path(f.src).name not in illustrations]
+    count = len(raster)
+    declared = book.meta.get("imaging_count")
+    if declared is not None:
+        try:
+            if int(declared) != count and count >= minimum_imaging:
+                rep.warn(
+                    f"book.yaml imaging_count {declared} does not match the "
+                    f"{count} raster instrumental image(s) actually referenced"
+                )
+        except (TypeError, ValueError):
+            rep.warn("book.yaml: imaging_count must be an integer")
+    mode = book.meta.get("imaging", "required")
+    if mode == "required" and count < minimum_imaging:
+        msg = (
+            f"{doc_type}: {count} instrumental image(s); the default requires "
+            f"at least {minimum_imaging} licensed RX/CT/MRI/DXA images "
+            "(6–10 for a monografia). AI illustrations do not count. Source "
+            "them from PMC Open Access, Wikimedia Commons or CDC/NIH/NCI, "
+            "verify the licence and record credit; if none can be licensed, "
+            "mark the entry incomplete."
+        )
+        if doc_type == "monografia":
+            rep.error(msg)
+        else:
+            rep.warn(msg)
+    elif mode == "optional" and count == 0:
+        rep.warn(
+            "imaging: optional is set but the skill default is required with "
+            "6–10 licensed instrumental images for a monografia. Set it to "
+            "optional only when the user explicitly asks."
+        )
 
 
 def check_tables(book: build.Book, rep: Report) -> None:
@@ -263,9 +350,17 @@ def check_length(book: build.Book, rep: Report) -> None:
     target = book.meta.get("target_pages")
     words = sum(len(build.strip_tags(ch.html or ch.body).split())
                 for ch in book.chapters)
+    doc_type = build.document_type(book)
+    if doc_type == "monografia" and words < 25_000:
+        rep.warn(
+            f"monografia has {words:,} words; the default target is "
+            "25,000–35,000. Expand pathophysiology, evidence tables, special "
+            "populations and worked reasoning; a shorter text is a draft."
+        )
     if target:
         target = float(target)
-        estimate = words / 350 + 0.55 * len(book.figures) + 0.45 * len(book.tables)
+        estimate = (words / 350 + 0.9 * len(book.figures)
+                    + 0.7 * len(book.tables) + 0.4 * len(book.chapters))
         if estimate > target * 1.15:
             rep.warn(f"target_pages {target:g}: estimate {estimate:.1f} pages, "
                      "above target; trim or split")
@@ -314,6 +409,7 @@ def main(argv=None) -> int:
     print(f"Project: {root}")
     print(f"Chapters: {len(book.chapters)} | Words: {words:,} | "
           f"Est. pages: {words / 350:.1f} | Figures: {len(book.figures)} | "
+          f"Illustrations: {len(build.illustration_credits(book))} | "
           f"Tables: {len(book.tables)} | Citations: {len(book.cite_order)}")
     print(f"\nErrors ({len(rep.errors)}):")
     for e in rep.errors:

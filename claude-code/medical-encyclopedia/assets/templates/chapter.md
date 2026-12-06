@@ -1,7 +1,7 @@
 ---
 title: "Titolo del capitolo"
 slug: "titolo-del-capitolo"
-part: "Parte I — Fondamenti"
+part: "Parte I: Fondamenti"
 summary: "Una o due frasi che anticipano il contenuto del capitolo."
 keywords: ["parola chiave", "seconda parola chiave"]
 ---
@@ -51,7 +51,15 @@ Testo…
 
 : Esami diagnostici di primo livello. {#tab-01}
 
+<!-- Immagini strumentali (6–10 per monografia): aggiungi i file in figures/,
+     verifica la licenza, registra source/license/url in figures/credits.yaml
+     e cita l'articolo fonte. Esempio:
+![RX del torace, proiezione laterale.](figures/rx-01.jpg){#fig-rx-01 .clinical data-credit="Fonte: … (CC BY 4.0)"}
+-->
+
 ## Trattamento {#sec-trattamento}
+
+### Terapia farmacologica
 
 Testo…
 
@@ -64,6 +72,18 @@ Testo…
 ::: callout dose "Verifica delle dosi"
 Le dosi vanno verificate sul foglietto illustrativo e adattate a funzione
 renale, peso, età e interazioni.
+:::
+
+#### Aggiustamenti e monitoraggio
+
+Testo…
+
+::: callout quote "Dalla linea guida"
+«Citazione breve e attribuita.» — Società, anno.
+:::
+
+::: callout aside "In sintesi"
+Un inciso che chiarisce un punto senza interrompere il filo del discorso.
 :::
 
 ## Prevenzione

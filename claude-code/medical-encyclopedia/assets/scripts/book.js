@@ -31,6 +31,30 @@
     btn.addEventListener("click", function () { window.print(); });
   });
 
+  // Collapsible left navigation. The choice is remembered per browser; with
+  // no stored choice the sidebar starts expanded.
+  var sidebarCollapsed = false;
+  try { sidebarCollapsed = localStorage.getItem("med-sidebar") === "collapsed"; }
+  catch (e) { /* private mode */ }
+
+  function applySidebar() {
+    document.body.classList.toggle("sidebar-collapsed", sidebarCollapsed);
+    document.querySelectorAll("[data-sidebar-toggle]").forEach(function (btn) {
+      btn.setAttribute("aria-expanded", sidebarCollapsed ? "false" : "true");
+    });
+  }
+  applySidebar();
+
+  document.querySelectorAll("[data-sidebar-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      sidebarCollapsed = !sidebarCollapsed;
+      try {
+        localStorage.setItem("med-sidebar", sidebarCollapsed ? "collapsed" : "expanded");
+      } catch (e) { /* ignore */ }
+      applySidebar();
+    });
+  });
+
   // On phones, start with the TOC collapsed so content is immediately visible.
   try {
     if (window.matchMedia && window.matchMedia("(max-width: 980px)").matches) {

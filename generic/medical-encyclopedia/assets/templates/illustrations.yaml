@@ -1,0 +1,45 @@
+# ============================================================================
+# Medical Encyclopedia — figures/illustrations.yaml
+# AI medical illustrations: scheda 2, standard 3, monografia 10 (max).
+# Generate with:
+#   python3 ~/.claude/skills/medical-encyclopedia/scripts/illustrate.py PROJECT
+# ============================================================================
+#
+# Rules
+# - The house style is "netter": gouache / watercolour clinical-atlas look.
+# - One concept per image; describe anatomy, mechanism or pathophysiology.
+# - Never use an AI illustration as evidence of a real patient finding.
+# - Each illustration carries ONE short explanatory caption INSIDE the image
+#   (`internal_caption`, ≤90 characters). illustrate.py composites it into a
+#   clean bottom band in the book language; the artwork itself is wordless.
+#   The Markdown `caption` below the image expands on it.
+# - No other text, labels or arrows: the caption owns the explanation.
+# - Review the image against the text, then set
+#   reviewed_against_text: true in figures/credits.yaml.
+#
+# model: auto       -> cheapest 1K endpoint (Klein vs FLUX 3.1), live priced
+#        klein      -> FLUX 3 Image Klein
+#        3.1        -> FLUX 3.1 Image, low quality (cheapest 1K)
+#        3.1-high   -> FLUX 3.1 Image, high quality
+# resolution is always 1K by design.
+
+style: netter
+model: auto
+aspect_ratio: "4:3"          # 4:3, 3:2, 1:1, 16:9
+items: []
+#  - id: fig-12
+#    file: figures/fig-12.png
+#    internal_caption: "Alveolo e rete capillare"
+#    caption: "Anatomia delle vie aeree e dell'unità alveolare; il dettaglio
+#      mostra la barriera alveolo-capillare e il rapporto con i capillari."
+#    prompt: >
+#      Coronal section of the right lung and bronchial tree, with a detail of
+#      the alveolus and its capillary network.
+#  - id: fig-13
+#    file: figures/fig-13.png
+#    internal_caption: "Cascata infiammatoria"
+#    caption: "Cascata infiammatoria nell'alveolo: dal macrofago al richiamo
+#      dei neutrofili e alla perdita della barriera."
+#    prompt: >
+#      Alveolar macrophage releasing cytokines, neutrophil recruitment and
+#      capillary leak, shown as a sectional cellular scene.

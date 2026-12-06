@@ -35,7 +35,9 @@ Filename order is reading order. Do not rely on `title` sorting.
 ## 2. Headings
 
 - The chapter title is supplied by the build (`<h1>`). Start body sections at
-  `##`; subsections at `###`; avoid `#` in chapter bodies.
+  `##`; subsections at `###`; sub-subsections at `####`; avoid `#` in chapter
+  bodies. h2–h4 all appear, nested, in the collapsible sidebar and in the
+  EPUB/PDF tables of contents.
 - Explicit ids are optional but recommended for cross-referenced sections:
 
 ```markdown
@@ -53,11 +55,16 @@ Dispnea a riposo, cianosi, SpO₂ < 90%, instabilità emodinamica.
 :::
 ```
 
-- Kinds: `note`, `tip`, `warning`, `danger`, `evidence`, `dose`, `key`.
+- Kinds: `note`, `tip`, `warning`, `danger`, `evidence`, `dose`, `key`,
+  `quote`, `aside`.
+- `quote` renders an attributed quotation in its own gold-tinted box; `aside`
+  renders an *inciso* (a short clarification) in a quieter tinted box. Both
+  are boxes, never bare rules.
 - The quoted title is optional. If omitted, a default title per kind is used.
 - Callouts may contain paragraphs, lists, tables and figures. Do not nest
   callouts; the validator flags it.
-- Shorthand `::: keypoints` is accepted and maps to `key`.
+- Shorthand `::: keypoints` is accepted and maps to `key`; `::: inciso` maps to
+  `aside` and `::: citazione` maps to `quote`.
 
 ## 4. Figures
 
@@ -79,6 +86,95 @@ fig-07.jpg:
   license: "CC BY 4.0"
   url: "https://…"
 ```
+
+### 4.1 AI illustrations (monografia max 10, standard 3, scheda 2)
+
+Write the prompts in `figures/illustrations.yaml`, not in the chapter file:
+
+```yaml
+style: netter
+model: auto
+aspect_ratio: "4:3"
+items:
+  - id: fig-12
+    file: figures/fig-12.png
+    internal_caption: "Alveolo e rete capillare"
+    caption: >
+      Anatomia delle vie aeree e dell'unità alveolare; il dettaglio mostra la
+      barriera alveolo-capillare e il rapporto con i capillari.
+    prompt: >
+      Coronal section of the right lung and bronchial tree, with a detail of
+      the alveolus and its capillary network.
+```
+
+`internal_caption` is the short line rendered **inside** the image (≤90
+characters, in the book language). `caption` is the fuller caption below the
+image, which expands the internal line with detail; the `.illustration`
+Markdown alt/caption is that expanded text.
+
+Generate with `illustrate.py`; then reference the PNG as a normal figure, with
+the `.illustration` class and an explicit credit:
+
+```markdown
+![Anatomia delle vie aeree e dell'unità alveolare.](figures/fig-12.png){#fig-12 .illustration data-credit="Illustrazione originale generata con FLUX (AI); non è un'immagine clinica."}
+```
+
+`credits.yaml` gets a machine-written entry:
+
+```yaml
+fig-12.png:
+  kind: illustration
+  generated_by: ai
+  source: "Original AI illustration generated with … via OpenRouter"
+  license: "Original model output. …"
+  model: "black-forest-labs/flux-3-image-klein"
+  style: netter
+  prompt: "…"
+  internal_caption: "Alveolo e rete capillare"
+  cost_usd: 0.009
+  reviewed_against_text: true
+```
+
+Rules:
+
+- Caps: 10 AI illustrations for a monografia, 3 for a standard entry, 2 for a
+  scheda. The script refuses more and `validate.py` treats more as an error.
+- Never use an AI illustration as a radiograph, a histology slide, a patient
+  photograph or evidence. Keep licensed instrumental images separate.
+- Exactly one short explanatory caption inside the image (`internal_caption`),
+  composited by `illustrate.py` into a clean bottom band so it stays legible;
+  the Markdown caption below expands it. No other labels, arrows or letters.
+- Set `reviewed_against_text: true` only after checking the anatomy against
+  the text and a standard reference, and after checking the in-image caption
+  for legibility and spelling.
+
+### 4.2 Instrumental images (RX, CT, MRI, DXA, echocardiography)
+
+A monografia includes **6–10 licensed instrumental images** by default (2–3
+for a standard entry, 1–2 for a scheda). They are clinical images, separate
+from AI illustrations, and each needs a verified licence and credit.
+
+```markdown
+![RX del torace, proiezione laterale: consolidamento lobare inferiore destro.](figures/rx-01.jpg){#fig-rx-01 .clinical data-credit="Fonte: Autori, CC BY 4.0."}
+```
+
+`figures/credits.yaml` must carry source, licence and URL:
+
+```yaml
+rx-01.jpg:
+  source: "Authors. Title. Journal. Year;Volume(Issue):Pages."
+  license: "CC BY 4.0"
+  url: "https://doi.org/…"
+```
+
+Rules:
+
+- Verify the licence on the source page (PMC `license_code`, Wikimedia file
+  page, CDC/NIH/NCI terms); prefer CC BY, CC BY-SA or CC0/public domain.
+- No patient-identifiable data; caption modality, side/level, finding and
+  clinical context; cite the source article in the text.
+- Compose an A/B/C plate when several modalities share one caption.
+- Never substitute an AI illustration for an instrumental image.
 
 ## 5. Tables
 

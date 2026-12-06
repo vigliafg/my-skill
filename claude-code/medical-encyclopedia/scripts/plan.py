@@ -19,6 +19,7 @@ DIMENSIONS = {
         "tables": "2–3",
         "diagrams": "2–3",
         "graphs": "0–1",
+        "illustrations": "1–2 (max 2)",
         "images": "1–2",
         "references": "8–12",
         "chapters": "1",
@@ -40,6 +41,7 @@ DIMENSIONS = {
         "tables": "5–7",
         "diagrams": "4–6",
         "graphs": "1–3",
+        "illustrations": "1–3 (max 3)",
         "images": "2–3",
         "references": "20–30",
         "chapters": "1 (o 2–3 brevi)",
@@ -65,7 +67,8 @@ DIMENSIONS = {
         "tables": "12–18",
         "diagrams": "10–15",
         "graphs": "4–8",
-        "images": "6–10",
+        "illustrations": "6–10 (max 10)",
+        "images": "6–10 (required)",
         "references": "50–80",
         "chapters": "8–12",
         "reviewers": "3+",
@@ -102,12 +105,21 @@ def main(argv=None) -> int:
     for key, label in [
         ("pages", "Pagine A4"), ("words", "Parole"), ("tables", "Tabelle"),
         ("diagrams", "Diagrammi SVG"), ("graphs", "Grafici"),
+        ("illustrations", "Illustrazioni AI"),
         ("images", "Immagini strumentali"), ("references", "Riferimenti"),
         ("chapters", "Capitoli"), ("reviewers", "Revisori"),
     ]:
         print(f"| {label} | {d[key]} |")
     print(f"\n`book.yaml`: `profile: {d['profile']}`, "
-          f"`length: {d['length']}`, `target_pages: {d['target_pages']}`\n")
+          f"`length: {d['length']}`, `target_pages: {d['target_pages']}`, "
+          f"`document_type: {args.dimension}`\n")
+    if args.dimension == "monografia":
+        print("Default source document: the full monografia is always written "
+              "first, with at least 25,000 words and 6–10 licensed instrumental "
+              "images (`imaging: required`).\n")
+    else:
+        print("Derived format: produce it from the full monografia with "
+              "`derive.py`; do not re-research from scratch.\n")
     print("## Sezioni")
     for s in d["sections"]:
         print(f"- {s}")
