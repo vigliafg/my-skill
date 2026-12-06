@@ -181,6 +181,35 @@ Rules:
 - Compose an A/B/C plate when several modalities share one caption.
 - Never substitute an AI illustration for an instrumental image.
 
+### 4.3 Caption metadata for every figure
+
+Fill `figures/captions.yaml`, keyed by figure id, for all figure types (AI,
+clinical, SVG, charts, plates):
+
+```yaml
+fig-06:
+  type: mechanistic
+  panels:
+    A: "Bisfosfonati: inibizione dell'osteoclasta"
+    B: "Denosumab: blocco di RANKL"
+    C: "PTH analoghi: stimolazione degli osteoblasti"
+    D: "Romosozumab: blocco della sclerostina"
+  key_terms: ["osteoclasta", "RANKL", "denosumab", "sclerostina", "osteoblasta"]
+  take_home: "La scelta del farmaco dipende dal rischio e dal meccanismo."
+```
+
+- `type` — anatomical, mechanistic, comparative, topographic, clinical,
+  algorithm, timeline, chart, plate, diagram.
+- `panels` — optional A/B/C/D map; every letter must appear in the caption.
+- `key_terms` — specific terms the caption should use (at least three).
+- `take_home` — one sentence with the clinical implication.
+- `modality` — required for clinical images (DXA, RX, CT, MRI, echo, …).
+
+`illustrate.py` composites A/B/C/D labels and a short legend for AI images.
+`caption_lint.py` (also run by `validate.py`) enforces the caption contract:
+minimum length by type, panel mapping, key terms, take-home and no
+generic-only captions.
+
 ## 5. Tables
 
 GFM pipe tables, followed by a caption line:

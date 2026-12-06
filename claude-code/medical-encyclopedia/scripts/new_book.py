@@ -448,6 +448,18 @@ Text.
         "#   license: \"CC BY 4.0\"\n#   url: \"https://...\"\n{}\n",
         encoding="utf-8")
 
+    captions = """# Figure caption metadata — see references/caption-system.md
+# fig-12:
+#   type: mechanistic
+#   panels:
+#     A: "Bisfosfonati: inibizione dell'osteoclasta"
+#     B: "Denosumab: blocco di RANKL"
+#   key_terms: ["osteoclasta", "RANKL", "denosumab"]
+#   take_home: "La scelta del farmaco dipende dal rischio e dal meccanismo."
+{}
+"""
+    (root / "figures" / "captions.yaml").write_text(captions, encoding="utf-8")
+
     illo_prompt = (
         "Coronal section of the right lung and bronchial tree, with a detail "
         "of the alveolus and its capillary network"
@@ -502,8 +514,9 @@ AI illustrations in total. Adjust the budget before drafting.
     print("  3. write content/*.md and figures/ toward 25,000+ words")
     print("  4. add 6–10 licensed instrumental images and credits")
     print("  5. optional: edit figures/illustrations.yaml, then run illustrate.py .")
-    print("  6. python3 validate.py .")
-    print("  7. python3 build.py . --formats all")
+    print("  6. fill figures/captions.yaml (type, panels, key_terms, take_home)")
+    print("  7. python3 validate.py .  (includes caption_lint)")
+    print("  8. python3 build.py . --formats all")
     return 0
 
 

@@ -15,6 +15,8 @@ Before starting, read:
   illustration style.
 - `references/entry-dimensions.md` — the three sizes and budgets.
 - `references/export-formats.md` — what each output contains and how to check it.
+- `references/caption-system.md` — the caption contract, budgets and templates
+  for every figure type.
 
 ## Hard rules
 
@@ -36,6 +38,9 @@ Before starting, read:
 8. The default monografia has **at least 25,000 words** (target
    25,000–35,000) and **6–10 licensed instrumental images**. A shorter or
    image-less text is a draft, not the deliverable.
+9. Every figure caption must **decode the image**: internal anchor, external
+   decode, take-home, and a panel map for multi-panel images. A caption that
+   only restates the title fails `caption_lint.py`.
 
 ## Workflow
 
@@ -53,9 +58,10 @@ Before starting, read:
    controversies and patient education. Track the word count.
 6. **Figures** — `svgkit.py` for flow/layers/timeline/bars/line/forest;
    licensed clinical images for instrumental imaging; `illustrate.py` for AI
-   illustrations with in-image captions.
-7. **Validate** — `python3 "$SKILL_DIR/scripts/validate.py" ./project`; fix
-   errors, review warnings.
+   illustrations with in-image captions and A/B/C panel labels. Fill
+   `figures/captions.yaml` with `type`, `panels`, `key_terms`, `take_home`.
+7. **Validate** — `python3 "$SKILL_DIR/scripts/validate.py" ./project` (it
+   also runs `caption_lint.py`); fix errors, review warnings.
 8. **Build** — `python3 "$SKILL_DIR/scripts/build.py" ./project --formats all`.
 9. **Check exports** — `python3 "$SKILL_DIR/scripts/check_exports.py" ./project`
    to prove every figure is present in EPUB/PDF and the TOCs match.

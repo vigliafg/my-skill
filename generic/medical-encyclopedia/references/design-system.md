@@ -167,6 +167,9 @@ sidebar/site header carries the sequence.
   `illustrate.py`) and, below the figure, a fuller caption that **decodes** the
   image: panels, structures, steps and mechanisms are named in order, never
   merely restated from the title. The credit follows the caption in italic.
+- Captions follow `references/caption-system.md`: internal anchor, external
+  decode, take-home. Multi-panel images get programmatic A/B/C labels and a
+  legend line; `caption_lint.py` rejects title-only captions.
 - Figures never float; they are full-width and break-safe.
 
 ### Tables

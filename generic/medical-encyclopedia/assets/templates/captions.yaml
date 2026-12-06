@@ -1,0 +1,43 @@
+# ============================================================================
+# Medical Encyclopedia — figures/captions.yaml
+# Caption metadata for every figure, keyed by figure id.
+# Used by caption_lint.py (and validate.py) to prove the captions decode the
+# images instead of restating the title.
+# ============================================================================
+#
+# Fields
+# - type: anatomical | mechanistic | comparative | topographic | clinical |
+#         algorithm | timeline | chart | plate | diagram
+# - panels: optional mapping A/B/C/D → short description. Every label must be
+#           mapped in the figure caption.
+# - key_terms: specific terms the caption should use (at least three).
+# - take_home: one sentence with the clinical implication.
+# - modality: required for clinical images (RX, CT, MRI, DXA, echo, …).
+#
+# AI illustrations can also carry these fields in illustrations.yaml; values
+# here override them.
+#
+# Example — mechanistic multi-panel:
+# fig-12:
+#   type: mechanistic
+#   panels:
+#     A: "Bisfosfonati: inibizione dell'osteoclasta"
+#     B: "Denosumab: blocco di RANKL"
+#     C: "PTH analoghi: stimolazione degli osteoblasti"
+#     D: "Romosozumab: blocco della sclerostina"
+#   key_terms: ["osteoclasta", "RANKL", "denosumab", "sclerostina", "osteoblasta"]
+#   take_home: "La scelta del farmaco dipende dal rischio e dal meccanismo."
+#
+# Example — clinical image:
+# fig-20:
+#   type: clinical
+#   modality: "DXA"
+#   key_terms: ["collo femorale", "T-score", "osteoporosi"]
+#   take_home: "Il T-score più basso tra le sedi standard definisce la diagnosi."
+#
+# Example — algorithm:
+# fig-30:
+#   type: algorithm
+#   key_terms: ["DXA", "T-score", "FRAX", "frattura"]
+#   take_home: "La frattura da fragilità giustifica il trattamento anche senza T-score ≤ −2,5."
+{}

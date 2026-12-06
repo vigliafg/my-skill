@@ -12,7 +12,11 @@
 # - Each illustration carries ONE short explanatory caption INSIDE the image
 #   (`internal_caption`, ≤90 characters). illustrate.py composites it into a
 #   clean bottom band in the book language; the artwork itself is wordless.
-#   The Markdown `caption` below the image expands on it.
+#   The Markdown `caption` below the image must DECODE it (panels, structures,
+#   steps, take-home), not restate the title.
+# - For multi-panel images add `type: mechanistic`, `panels: A/B/C/D`, `key_terms`
+#   and `take_home`. illustrate.py composites the A/B/C/D labels and a short
+#   legend; the Markdown caption maps every letter.
 # - No other text, labels or arrows: the caption owns the explanation.
 # - Review the image against the text, then set
 #   reviewed_against_text: true in figures/credits.yaml.
@@ -29,7 +33,10 @@ aspect_ratio: "4:3"          # 4:3, 3:2, 1:1, 16:9
 items: []
 #  - id: fig-12
 #    file: figures/fig-12.png
+#    type: anatomical
 #    internal_caption: "Alveolo e rete capillare"
+#    key_terms: ["alveolo", "capillare", "barriera alveolo-capillare"]
+#    take_home: "La barriera alveolo-capillare è la sede dello scambio gassoso."
 #    caption: "Anatomia delle vie aeree e dell'unità alveolare; il dettaglio
 #      mostra la barriera alveolo-capillare e il rapporto con i capillari."
 #    prompt: >
@@ -37,9 +44,17 @@ items: []
 #      the alveolus and its capillary network.
 #  - id: fig-13
 #    file: figures/fig-13.png
-#    internal_caption: "Cascata infiammatoria"
-#    caption: "Cascata infiammatoria nell'alveolo: dal macrofago al richiamo
-#      dei neutrofili e alla perdita della barriera."
+#    type: mechanistic
+#    internal_caption: "Come agiscono i farmaci sull'osso"
+#    panels:
+#      A: "Bisfosfonati: inibizione dell'osteoclasta"
+#      B: "Denosumab: blocco di RANKL"
+#      C: "PTH analoghi: stimolazione degli osteoblasti"
+#      D: "Romosozumab: blocco della sclerostina"
+#    panel_layout: vertical
+#    key_terms: ["osteoclasta", "RANKL", "denosumab", "sclerostina", "osteoblasta"]
+#    take_home: "La scelta del farmaco dipende dal rischio e dal meccanismo."
+#    caption: "Quattro meccanismi d'azione. A: ... B: ... C: ... D: ..."
 #    prompt: >
 #      Alveolar macrophage releasing cytokines, neutrophil recruitment and
 #      capillary leak, shown as a sectional cellular scene.

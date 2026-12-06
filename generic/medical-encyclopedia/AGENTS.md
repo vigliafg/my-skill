@@ -313,6 +313,10 @@ patient-education depth. Expand with substance, never with repetition.
   band at the bottom of the image, saves PNGs and records model, prompt,
   internal caption, cost and licence in `figures/credits.yaml`. Review each
   image against the text and set `reviewed_against_text: true`.
+- Captions: for every figure fill `figures/captions.yaml` (`type`, `panels`,
+  `key_terms`, `take_home`) and write the external caption as a decode, not a
+  title. Multi-panel images get A/B/C labels via `illustrate.py`; the caption
+  maps every panel. See `references/caption-system.md`.
 - Instrumental images: **6–10 in a monografia (default)**, 2–3 in a standard
   entry, 1–2 in a scheda. Prefer a single three-panel plate (e.g. MRI + echo +
   CT or DXA + RX + RM) to keep the page budget. Use only CC BY/CC BY-SA/CC0/
@@ -424,6 +428,9 @@ different web root.
 - `python3 $SKILL_DIR/scripts/check_exports.py .` exits 0:
   every source figure has an image in the EPUB and a rendered figure in the
   PDF; no figure may show only its caption.
+- `python3 $SKILL_DIR/scripts/caption_lint.py .`
+  exits 0 (it also runs inside `validate.py`): no empty or generic captions,
+  every panel mapped, key terms and take-home present.
 - **TOC parity:** the HTML sidebar, detailed HTML index, EPUB nav/NCX and PDF
   outline list the same chapters, sections and subsections (h2–h4). Compare
   their counts; the PDF script prints the outline total.
@@ -576,6 +583,9 @@ table into two.
 - Use colour + shape/label, never colour alone.
 - Do not put a caption inside the SVG and in Markdown; Markdown owns the
   caption and numbering. The SVG keeps `<title>`/`<desc>` for accessibility.
+- Captions follow `references/caption-system.md`: internal anchor, external
+  decode, take-home, panel map. A caption that only restates the title fails
+  `caption_lint.py`.
 - For forest plots, always show the null line, the CI, and the model
   (fixed/random) in the caption.
 - For algorithms, every decision node has labelled outgoing edges; every
@@ -652,6 +662,13 @@ so a reader can decode the figure without guessing. If the image has four
 panels, the caption maps all four; if it shows a sequence, the caption follows
 the sequence. The internal line stays short; the expanded caption carries the
 explanation.
+
+**Caption contract.** Every figure needs an internal anchor, an external decode
+and a take-home sentence; multi-panel images get programmatic A/B/C labels and
+a panel-by-panel map. The full rules, budgets and templates for all figure
+types are in `references/caption-system.md`. `caption_lint.py` (also run by
+`validate.py`) enforces minimum length, panel mapping, key terms and take-home.
+A caption that only restates the title fails.
 
 ```yaml
 # figures/illustrations.yaml
@@ -867,6 +884,10 @@ means in this skill.
   In EPUB it was caused by inlining SVG, which some readers ignore. Fix by
   keeping SVG as external `images/*.svg` with an OPF manifest entry, and run
   `check_exports.py` before delivery.
+- **Mute figure**: a beautiful image with a caption that only restates the
+  title (“Mechanisms of …”) and no panel map. Fix with the caption contract:
+  internal anchor, external decode, take-home, A/B/C panel labels and a
+  `figures/captions.yaml` entry; `caption_lint.py` fails it.
 - **TOC drift**: the HTML sidebar, EPUB nav and PDF outline disagree. Fix by
   rendering the same h2–h4 heading tree in all three (`TOC_HEADING_LEVELS` in
   `build.py`) and comparing counts.
@@ -895,6 +916,11 @@ Read these when you need detail:
   illustration style.
 - `references/entry-dimensions.md` — the three sizes, budgets and project phases.
 - `references/export-formats.md` — what each output contains and how to check it.
+- `references/caption-system.md` — caption contract, budgets and templates for
+  every figure type (anatomical, mechanistic, comparative, clinical,
+  algorithm, timeline, chart, plate).
+- `scripts/caption_lint.py` — enforce captions that decode the image instead of
+  restating the title.
 - `assets/templates/illustrations.yaml` — starter spec for the AI
   illustrations, with `internal_caption` examples.
 - `scripts/derive.py` — derive a standard entry or scheda from a completed

@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build  # noqa: E402
+import caption_lint  # noqa: E402
 
 REQUIRED_SECTIONS = {
     "key points": ["punti chiave", "key points"],
@@ -289,6 +290,14 @@ def check_figures(book: build.Book, rep: Report) -> None:
         )
 
 
+def check_captions(book: build.Book, rep: Report) -> None:
+    errors, warnings = caption_lint.lint_book(book)
+    for error in errors:
+        rep.error(error)
+    for warning in warnings:
+        rep.warn(warning)
+
+
 def check_tables(book: build.Book, rep: Report) -> None:
     for ch in book.chapters:
         lines = ch.raw_body.splitlines()
@@ -398,6 +407,7 @@ def main(argv=None) -> int:
     check_book_meta(book, rep)
     check_chapters(book, rep)
     check_figures(book, rep)
+    check_captions(book, rep)
     check_tables(book, rep)
     check_references(book, rep)
     check_safety(book, rep)

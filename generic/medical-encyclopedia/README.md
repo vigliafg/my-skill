@@ -41,7 +41,7 @@ Point the agent at:
    imaging, dimensions, build commands, deployment).
 2. `PROMPT.md` — a shorter system prompt to paste into a chat or agent.
 3. `references/` — detailed rules for content syntax, medical evidence,
-   design, exports and the three dimensions.
+   design, exports, the three dimensions and captions (`caption-system.md`).
 
 Then ask, for example:
 
@@ -62,19 +62,22 @@ python3 "$SKILL_DIR/scripts/new_book.py" \
   --author "Autore" --lang it --out ./osteoporosi
 
 # 2. write content/ toward 25,000+ words and add 6–10 licensed instrumental
-#    images, then validate
+#    images; fill figures/captions.yaml with type/panels/key_terms/take_home
 python3 "$SKILL_DIR/scripts/validate.py" ./osteoporosi
 
-# 3. build all formats and publish the delivery tree
+# 3. lint captions (also run by validate.py)
+python3 "$SKILL_DIR/scripts/caption_lint.py" ./osteoporosi
+
+# 4. build all formats and publish the delivery tree
 python3 "$SKILL_DIR/scripts/build.py" ./osteoporosi --formats all
 
-# 4. prove images and TOCs in EPUB/PDF
+# 5. prove images and TOCs in EPUB/PDF
 python3 "$SKILL_DIR/scripts/check_exports.py" ./osteoporosi
 
-# 5. optional AI illustrations (with in-image captions)
+# 6. optional AI illustrations (with in-image captions and A/B/C labels)
 python3 "$SKILL_DIR/scripts/illustrate.py" ./osteoporosi
 
-# 6. derive standard/scheda only on request
+# 7. derive standard/scheda only on request
 python3 "$SKILL_DIR/scripts/derive.py" ./osteoporosi \
   --to standard --out ./osteoporosi-standard
 python3 "$SKILL_DIR/scripts/derive.py" ./osteoporosi \
@@ -135,6 +138,10 @@ python3 "$SKILL_DIR/scripts/plan.py" --dimension monografia --topic "Osteoporosi
   manifest entry, so readers do not show a caption without its image.
 - **AI illustrations**: up to 10 for a monografia, with a short
   `internal_caption` composited into the image and an expanded caption below.
+- **Caption system**: every figure carries an internal anchor, an external
+  decode and a take-home; multi-panel images get A/B/C labels; `caption_lint.py`
+  rejects title-only captions and checks panel maps, key terms and take-home.
+  Rules and templates: `references/caption-system.md`.
 - **Derived formats**: `derive.py` scaffolds standard/scheda from a completed
   monografia with a source map and word budget.
 - **PDF integrity**: the PDF is always reprinted from HTML, so bookmarks are

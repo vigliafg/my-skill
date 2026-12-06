@@ -51,6 +51,11 @@ ILLUSTRATION_LIMITS = {"scheda": 2, "standard": 3, "monografia": 10}
 MAX_ILLUSTRATIONS = 10
 MAX_INTERNAL_CAPTION = 90
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+CAPTION_TYPES = {
+    "anatomical", "mechanistic", "comparative", "topographic", "clinical",
+    "algorithm", "timeline", "chart", "plate", "diagram",
+}
+PANEL_RE = re.compile(r"^[A-H]$")
 
 MODELS = {
     "klein": "black-forest-labs/flux-3-image-klein",
@@ -154,7 +159,67 @@ def load_spec(path: Path, limit: int = MAX_ILLUSTRATIONS) -> dict:
                 f"illustrations.yaml: item {ident} internal_caption is "
                 f"{len(internal)} chars; keep it short (≤{MAX_INTERNAL_CAPTION})"
             )
+        typ = str(item.get("type") or "").strip().lower()
+        if typ and typ not in CAPTION_TYPES:
+            raise SystemExit(
+                f"illustrations.yaml: item {ident} has unknown type {typ!r}; "
+                f"use one of {sorted(CAPTION_TYPES)}"
+            )
+        panels = item.get("panels")
+        if panels is not None:
+            if isinstance(panels, dict):
+                labels = [str(k) for k in panels]
+            elif isinstance(panels, list):
+                labels = [chr(65 + i) for i in range(len(panels))]
+            else:
+                raise SystemExit(
+                    f"illustrations.yaml: item {ident} panels must be a "
+                    "mapping or a list"
+                )
+            if len(labels) > 8:
+                raise SystemExit(
+                    f"illustrations.yaml: item {ident} has {len(labels)} "
+                    "panels; the maximum is 8"
+                )
+            if any(not PANEL_RE.fullmatch(label) for label in labels):
+                raise SystemExit(
+                    f"illustrations.yaml: item {ident} panel labels must be "
+                    "A–H"
+                )
+        layout = str(item.get("panel_layout") or "vertical").lower()
+        if layout not in ("vertical", "horizontal", "grid"):
+            raise SystemExit(
+                f"illustrations.yaml: item {ident} panel_layout must be "
+                "vertical, horizontal or grid"
+            )
+        key_terms = item.get("key_terms")
+        if key_terms is not None and not isinstance(key_terms, list):
+            raise SystemExit(
+                f"illustrations.yaml: item {ident} key_terms must be a list"
+            )
     return data
+
+
+def panel_map(item: dict) -> dict[str, str]:
+    panels = item.get("panels")
+    if isinstance(panels, dict):
+        return {str(k): str(v) for k, v in panels.items()}
+    if isinstance(panels, list):
+        return {chr(65 + i): str(v) for i, v in enumerate(panels)}
+    return {}
+
+
+def panel_legend(item: dict, limit: int = 26) -> list[str]:
+    """Short A/B/C labels for the in-image band."""
+    legend: list[str] = []
+    for label, text in panel_map(item).items():
+        short = re.split(r"[:;]", text.strip(), 1)[0].strip()
+        if not short:
+            short = text.strip()
+        if len(short) > limit:
+            short = short[: limit - 1].rstrip() + "…"
+        legend.append(f"{label} {short}")
+    return legend
 
 
 def load_yaml(path: Path, default: Any) -> Any:
@@ -326,17 +391,55 @@ def optimize_image(path: Path, max_width: int) -> None:
         print(f"  note: image optimisation skipped ({exc})")
 
 
-def overlay_internal_caption(path: Path, text: str) -> bool:
-    """Composite the short explanatory caption into a clean band at the bottom.
+def _fonts():
+    serif = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
+    ]
+    sans = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSans.ttf",
+    ]
+    return serif, sans
 
-    Rendering the caption ourselves is deterministic and legible; generated
-    text inside the artwork is not. The expanded caption still lives below the
+
+def _load_font(paths, size: int):
+    from PIL import ImageFont
+    for p in paths:
+        if Path(p).exists():
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+def _wrap(draw, text: str, font, max_width: int) -> list[str]:
+    lines, line = [], ""
+    for word in text.split():
+        trial = (line + " " + word).strip()
+        if draw.textlength(trial, font=font) <= max_width:
+            line = trial
+        else:
+            if line:
+                lines.append(line)
+            line = word
+    if line:
+        lines.append(line)
+    return lines or [""]
+
+
+def overlay_internal_caption(path: Path, text: str,
+                             legend: list[str] | None = None) -> bool:
+    """Composite the anchor caption (and optional A/B/C legend) at the bottom.
+
+    Rendering the text ourselves is deterministic and legible; generated text
+    inside the artwork is not. The expanded caption still lives below the
     figure in the document.
     """
     if not text.strip():
         return False
     try:
-        from PIL import Image, ImageDraw, ImageFont
+        from PIL import Image, ImageDraw
     except Exception:
         print("  note: Pillow unavailable; in-image caption not composited")
         return False
@@ -345,57 +448,109 @@ def overlay_internal_caption(path: Path, text: str) -> bool:
             img = src.convert("RGB")
         width, height = img.size
         pad = max(16, int(width * 0.035))
-        band_h = max(78, int(height * 0.13))
         paper = (243, 238, 226)
         ink = (29, 28, 24)
+        muted = (109, 101, 88)
         gold = (140, 103, 44)
+        serif, sans = _fonts()
 
-        font_paths = [
-            "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-            "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
-        ]
-
-        def load_font(size: int):
-            for p in font_paths:
-                if Path(p).exists():
-                    return ImageFont.truetype(p, size)
-            return ImageFont.load_default()
-
+        legend = [str(x) for x in (legend or []) if str(x).strip()]
+        band_h = max(110 if legend else 78, int(height * (0.17 if legend else 0.13)))
         draw = ImageDraw.Draw(img)
         draw.rectangle([0, height - band_h, width, height], fill=paper)
         draw.rectangle([0, height - band_h, width, height - band_h + 3], fill=gold)
 
         size = max(18, min(48, int(width / 30)))
-        words = text.split()
         while True:
-            font = load_font(size)
-            lines, line = [], ""
-            for word in words:
-                trial = (line + " " + word).strip()
-                if draw.textlength(trial, font=font) <= width - 2 * pad:
-                    line = trial
-                else:
-                    if line:
-                        lines.append(line)
-                    line = word
-            if line:
-                lines.append(line)
+            font = _load_font(serif, size)
+            lines = _wrap(draw, text, font, width - 2 * pad)
             if len(lines) <= 2 or size <= 16:
                 break
             size -= 2
-
         line_h = int(size * 1.32)
-        total = len(lines) * line_h
+
+        legend_lines: list[str] = []
+        legend_font = None
+        legend_h = 0
+        if legend:
+            legend_size = max(12, min(22, int(width / 62)))
+            legend_font = _load_font(sans, legend_size)
+            legend_lines = _wrap(draw, " · ".join(legend), legend_font,
+                                 width - 2 * pad)
+            legend_h = len(legend_lines) * int(legend_size * 1.35) + 6
+
+        total = len(lines) * line_h + legend_h
         y = height - band_h + (band_h - total) // 2 - 2
         for line in lines:
             w = draw.textlength(line, font=font)
             draw.text(((width - w) / 2, y), line, font=font, fill=ink)
             y += line_h
+        if legend_font:
+            y += 2
+            for line in legend_lines:
+                w = draw.textlength(line, font=legend_font)
+                draw.text(((width - w) / 2, y), line, font=legend_font, fill=muted)
+                y += int(legend_font.size * 1.35)
         img.save(path, "PNG", optimize=True)
         return True
     except Exception as exc:  # overlay is never fatal
         print(f"  note: in-image caption overlay skipped ({exc})")
+        return False
+
+
+def overlay_panel_labels(path: Path, labels: list[str],
+                         layout: str = "vertical") -> bool:
+    """Draw A/B/C/D labels in the corner of each panel (Pillow, not the model)."""
+    if not labels:
+        return False
+    try:
+        from PIL import Image, ImageDraw
+    except Exception:
+        print("  note: Pillow unavailable; panel labels not composited")
+        return False
+    try:
+        with Image.open(path) as src:
+            img = src.convert("RGB")
+        width, height = img.size
+        # Leave the bottom band for the caption; split the rest into panels.
+        usable_h = int(height * 0.86)
+        paper = (243, 238, 226)
+        ink = (29, 28, 24)
+        gold = (140, 103, 44)
+        sans, _ = _fonts()
+        n = len(labels)
+        size = max(16, min(30, int(width / 48)))
+        font = _load_font(_fonts()[1], size)
+        box = size + 14
+        draw = ImageDraw.Draw(img)
+
+        def label_at(x0: int, y0: int, text: str) -> None:
+            x, y = x0 + 12, y0 + 12
+            draw.rounded_rectangle([x, y, x + box, y + box], radius=5,
+                                   fill=paper, outline=gold, width=2)
+            tw = draw.textlength(text, font=font)
+            draw.text((x + (box - tw) / 2, y + 2), text, font=font, fill=ink)
+
+        if layout == "horizontal":
+            step = width / n
+            for i, label in enumerate(labels):
+                label_at(int(i * step), 0, label)
+        elif layout == "grid":
+            import math
+            cols = max(1, math.ceil(math.sqrt(n)))
+            rows = max(1, math.ceil(n / cols))
+            w, h = width / cols, usable_h / rows
+            for i, label in enumerate(labels):
+                label_at(int((i % cols) * w), int((i // cols) * h), label)
+        else:  # vertical
+            step = usable_h / n
+            for i, label in enumerate(labels):
+                label_at(0, int(i * step), label)
+
+        img.save(path, "PNG", optimize=True)
+        return True
+    except Exception as exc:  # overlay is never fatal
+        print(f"  note: panel label overlay skipped ({exc})")
         return False
 
 
@@ -424,6 +579,10 @@ def update_credits(root: Path, item: dict, *, model: str, quality: str | None,
         "style": "netter",
         "prompt": prompt,
         "internal_caption": internal_caption,
+        "caption_type": str(item.get("type") or ""),
+        "panel_labels": list(panel_map(item).keys()),
+        "key_terms": list(item.get("key_terms") or []),
+        "take_home": str(item.get("take_home") or ""),
         "in_image_caption_composited": caption_overlay,
         "created": date.today().isoformat(),
         "cost_usd": round(float(cost), 6) if cost is not None else None,
@@ -452,6 +611,8 @@ def main(argv=None) -> int:
                     help="downscale wider images with Pillow (0 = keep original)")
     ap.add_argument("--no-caption-overlay", action="store_true",
                     help="do not composite internal_caption into the image")
+    ap.add_argument("--overlay-only", action="store_true",
+                    help="only composite A/B/C panel labels on existing images")
     args = ap.parse_args(argv)
 
     root = Path(args.project).expanduser().resolve()
@@ -468,6 +629,24 @@ def main(argv=None) -> int:
         missing = wanted - {str(i.get("id")) for i in items}
         if missing:
             raise SystemExit(f"unknown item(s): {', '.join(sorted(missing))}")
+
+    if args.overlay_only:
+        changed = 0
+        for item in items:
+            panels = panel_map(item)
+            if not panels:
+                continue
+            rel = Path(str(item.get("file") or f"figures/{item['id']}.png"))
+            dest = (root / rel).resolve()
+            if not dest.exists():
+                print(f"skip {item.get('id')}: {rel} not found")
+                continue
+            layout = str(item.get("panel_layout") or "vertical").lower()
+            if overlay_panel_labels(dest, list(panels.keys()), layout):
+                print(f"panel labels {item.get('id')}: {', '.join(panels)} → {rel}")
+                changed += 1
+        print(f"\nPanel overlays: {changed}")
+        return 0
 
     use_style = not args.no_style
     model_choice = args.model or str(spec.get("model") or "auto")
@@ -518,6 +697,13 @@ def main(argv=None) -> int:
                 print(f"  in-image caption: {internal_caption}")
                 if not args.no_caption_overlay:
                     print("  caption is composited into a clean bottom band after generation")
+            panels = panel_map(item)
+            if panels:
+                print(f"  type: {item.get('type') or 'unspecified'}")
+                print("  panels: " + "; ".join(f"{k}={v}" for k, v in panels.items()))
+                print("  panel labels A/B/C… are composited; map them in the caption")
+            if item.get("take_home"):
+                print(f"  take-home: {item['take_home']}")
             print(f"  prompt: {prompt[:600]}{'…' if len(prompt) > 600 else ''}")
             continue
 
@@ -528,8 +714,15 @@ def main(argv=None) -> int:
         dest.write_bytes(data)
         optimize_image(dest, args.max_width)
         overlaid = False
+        panels = panel_map(item)
         if internal_caption and not args.no_caption_overlay:
-            overlaid = overlay_internal_caption(dest, internal_caption)
+            overlaid = overlay_internal_caption(
+                dest, internal_caption,
+                legend=panel_legend(item) if panels else None,
+            )
+        if panels:
+            overlay_panel_labels(dest, list(panels.keys()),
+                                 str(item.get("panel_layout") or "vertical"))
         spent = usage.get("cost")
         if isinstance(spent, (int, float)):
             total_cost += float(spent)
@@ -550,6 +743,8 @@ def main(argv=None) -> int:
               "{#fig-id .illustration data-credit=\"Illustrazione originale (AI).\"}")
         print("Then set reviewed_against_text: true in figures/credits.yaml "
               "after checking the image against the text.")
+        print("Fill figures/captions.yaml with type, panels, key_terms and "
+              "take_home, and run caption_lint.py.")
     return 0
 
 

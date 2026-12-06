@@ -59,6 +59,11 @@ entry point and the packaging differ.
 - **AI illustrations**: up to 10 for a monografia, in a single Netter-inspired
   style, each with a short `internal_caption` composited into the image and a
   fuller caption below.
+- **Caption system**: every figure gets an internal anchor, an external decode
+  and a take-home; multi-panel images get programmatic A/B/C labels and a
+  panel-by-panel map. `caption_lint.py` rejects title-only captions and checks
+  length, panels, key terms and take-home. Rules and templates:
+  `references/caption-system.md`.
 - **Evidence discipline**: verified PMID/DOI references, guideline-first
   hierarchy, explicit dosing caveats, red flags, special populations,
   controversies, patient education.
@@ -78,6 +83,10 @@ entry point and the packaging differ.
   monografia; the validator errors below 6 (2–3 standard, 1–2 scheda).
 - **AI illustrations up to 10** for a monografia, with a short in-image
   `internal_caption` composited by Pillow and expanded in the caption below.
+- **Caption contract**: captions must decode the image (panels, structures,
+  steps, take-home), not restate the title. Multi-panel images get A/B/C labels
+  composited with Pillow; `caption_lint.py` enforces the contract and is part
+  of `validate.py`.
 - **Fixed sidebar collapse bug**: `main` now stays in grid column 2, so hiding
   the navigation no longer squeezes the body text into a narrow column.
 - **Deployment tree** `deploy/home/<entry>/<document-type>/` with renamed
@@ -88,7 +97,8 @@ entry point and the packaging differ.
   manifest entry, so readers no longer show a caption without its image.
 - **PDF integrity**: the PDF is always reprinted from HTML, preventing
   duplicated bookmarks; partial builds no longer delete other deliverables.
-- New scripts: `derive.py`, `check_exports.py`, `illustrate.py`.
+- New scripts: `derive.py`, `check_exports.py`, `illustrate.py`,
+  `caption_lint.py`.
 
 ### Requirements
 
@@ -154,21 +164,25 @@ python3 "$SKILL_DIR/scripts/new_book.py" \
   --author "Autore" --lang it --out ./osteoporosi
 
 # 2. write content/ toward 25,000+ words and source 6–10 licensed
-#    instrumental images with credits in figures/credits.yaml
+#    instrumental images with credits in figures/credits.yaml; fill
+#    figures/captions.yaml with type/panels/key_terms/take_home
 
-# 3. validate (word floor, images, citations, credits)
+# 3. validate (word floor, images, citations, credits, captions)
 python3 "$SKILL_DIR/scripts/validate.py" ./osteoporosi
 
-# 4. build all formats and publish the delivery tree
+# 4. lint captions explicitly (also run by validate.py)
+python3 "$SKILL_DIR/scripts/caption_lint.py" ./osteoporosi
+
+# 5. build all formats and publish the delivery tree
 python3 "$SKILL_DIR/scripts/build.py" ./osteoporosi --formats all
 
-# 5. prove images and TOC parity in EPUB/PDF
+# 6. prove images and TOC parity in EPUB/PDF
 python3 "$SKILL_DIR/scripts/check_exports.py" ./osteoporosi
 
-# 6. optional AI illustrations (with in-image captions)
+# 7. optional AI illustrations (with in-image captions and A/B/C labels)
 python3 "$SKILL_DIR/scripts/illustrate.py" ./osteoporosi
 
-# 7. derive standard/scheda only on request
+# 8. derive standard/scheda only on request
 python3 "$SKILL_DIR/scripts/derive.py" ./osteoporosi \
   --to standard --out ./osteoporosi-standard
 python3 "$SKILL_DIR/scripts/derive.py" ./osteoporosi \
@@ -228,6 +242,7 @@ python3 "$SKILL_DIR/scripts/plan.py" --dimension monografia --topic "Osteoporosi
 
 ```bash
 python3 "$SKILL_DIR/scripts/validate.py" ./project
+python3 "$SKILL_DIR/scripts/caption_lint.py" ./project
 python3 "$SKILL_DIR/scripts/check_epub.py" ./project/build/book.epub
 python3 "$SKILL_DIR/scripts/check_exports.py" ./project
 ```
@@ -240,6 +255,8 @@ python3 "$SKILL_DIR/scripts/check_exports.py" ./project
 - figure files, SVG title/description, raster-image credits, source, licence
   and URL;
 - AI illustration caps and `internal_caption`;
+- caption quality: minimum length by type, panel map, key terms, take-home,
+  no generic-only or title-only captions (`caption_lint.py`);
 - table captions and placeholders;
 - the monografia **25,000-word floor**;
 - **6–10 instrumental images** for a monografia (2–3 standard, 1–2 scheda);
@@ -269,18 +286,19 @@ that the HTML sidebar/index, EPUB nav/NCX and PDF outline carry the same TOC.
 
 The current version was tested end-to-end on an osteoporosis monograph:
 
-- **Monografia**: 26,096 words, 24 figures (12 SVG, 6 AI, 6 licensed clinical
-  images), 19 tables, 41 verified references, 103 PDF pages, 228 outline
+- **Monografia**: 27,047 words, 24 figures (12 SVG, 6 AI, 6 licensed clinical
+  images), 19 tables, 41 verified references, 105 PDF pages, 228 outline
   entries.
-- **Standard**: 6,325 words, 10 figures, 7 tables, 32 PDF pages, 56 outline
+- **Standard**: 6,764 words, 10 figures, 7 tables, 33 PDF pages, 56 outline
   entries.
-- **Scheda**: 2,655 words, 3 figures, 2 tables, 16 PDF pages, 27 outline
+- **Scheda**: 2,786 words, 3 figures, 2 tables, 16 PDF pages, 27 outline
   entries.
-- AI illustration captions are explanatory, not generic: e.g. `fig-06` maps
-  each visual panel to the corresponding drug mechanism (bisphosphonates,
-  denosumab, PTH analogs, romosozumab).
-- `validate.py`, `check_epub.py` and `check_exports.py` → **PASS, 0 errors,
-  0 warnings** for all three formats.
+- AI illustration captions are explanatory, not generic: e.g. `fig-06` has
+  A/B/C/D panel labels composited into the image and a caption that maps each
+  panel to the corresponding drug mechanism (bisphosphonates, denosumab, PTH
+  analogs, romosozumab).
+- `validate.py` (including `caption_lint.py`), `check_epub.py` and
+  `check_exports.py` → **PASS, 0 errors, 0 warnings** for all three formats.
 - Sidebar collapse verified with before/after screenshots: the body text stays
   full-width when navigation is hidden.
 
@@ -303,6 +321,9 @@ Earlier versions were also tested on a brucellosis standard entry (30 pages,
   builder prints the path.
 - Figure shows only its caption — keep SVG external in EPUB and run
   `check_exports.py`.
+- Mute or generic caption — fill `figures/captions.yaml` with `type`, `panels`,
+  `key_terms`, `take_home`, write the external caption as a decode, and run
+  `caption_lint.py`; a title-only caption fails.
 - Too many/few pages — adjust `target_pages`, the word budget and the
   figure/table budget in `references/entry-dimensions.md`.
 - Sidebar collapse squeezes the text — ensure
