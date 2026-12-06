@@ -163,10 +163,10 @@ sidebar/site header carries the sequence.
 - `.plate` spans the full content width and may use a tinted background.
 - `.illustration` is reserved for AI-generated original art: slightly tighter
   padding and a surface-to-surface-2 wash; never use it for clinical imaging.
-- An AI illustration carries a short **in-image** caption (rendered by the
-  model) and, below the figure, a fuller caption that expands and explains it;
-  the credit follows the caption in italic. The in-image line is the only text
-  the model may draw.
+- An AI illustration carries a short **in-image** caption (composited by
+  `illustrate.py`) and, below the figure, a fuller caption that **decodes** the
+  image: panels, structures, steps and mechanisms are named in order, never
+  merely restated from the title. The credit follows the caption in italic.
 - Figures never float; they are full-width and break-safe.
 
 ### Tables

@@ -112,6 +112,11 @@ characters, in the book language). `caption` is the fuller caption below the
 image, which expands the internal line with detail; the `.illustration`
 Markdown alt/caption is that expanded text.
 
+The expanded caption must **decode** the image, not restate its title. Name the
+panels, structures, steps or mechanisms in order; a caption that says only
+“Mechanisms of anti-osteoporosis drugs” leaves the figure mute. If the image
+has four panels, the caption maps all four.
+
 Generate with `illustrate.py`; then reference the PNG as a normal figure, with
 the `.illustration` class and an explicit credit:
 

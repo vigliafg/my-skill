@@ -635,6 +635,14 @@ Every illustration carries **two captions**:
 The builder renders the internal line first in the figure caption, followed by
 the expanded caption, so the text under the image always carries both.
 
+**The caption must decode the image.** A caption that merely restates the title
+(“Mechanisms of anti-osteoporosis drugs”) is not acceptable: it leaves the
+figure mute. Name the panels, structures, steps or mechanisms shown, in order,
+so a reader can decode the figure without guessing. If the image has four
+panels, the caption maps all four; if it shows a sequence, the caption follows
+the sequence. The internal line stays short; the expanded caption carries the
+explanation.
+
 ```yaml
 # figures/illustrations.yaml
 style: netter

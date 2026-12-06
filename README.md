@@ -269,13 +269,16 @@ that the HTML sidebar/index, EPUB nav/NCX and PDF outline carry the same TOC.
 
 The current version was tested end-to-end on an osteoporosis monograph:
 
-- **Monografia**: 25,998 words, 24 figures (12 SVG, 6 AI, 6 licensed clinical
+- **Monografia**: 26,096 words, 24 figures (12 SVG, 6 AI, 6 licensed clinical
   images), 19 tables, 41 verified references, 103 PDF pages, 228 outline
   entries.
-- **Standard**: 6,254 words, 10 figures, 7 tables, 32 PDF pages, 56 outline
+- **Standard**: 6,325 words, 10 figures, 7 tables, 32 PDF pages, 56 outline
   entries.
-- **Scheda**: 2,597 words, 3 figures, 2 tables, 16 PDF pages, 27 outline
+- **Scheda**: 2,655 words, 3 figures, 2 tables, 16 PDF pages, 27 outline
   entries.
+- AI illustration captions are explanatory, not generic: e.g. `fig-06` maps
+  each visual panel to the corresponding drug mechanism (bisphosphonates,
+  denosumab, PTH analogs, romosozumab).
 - `validate.py`, `check_epub.py` and `check_exports.py` → **PASS, 0 errors,
   0 warnings** for all three formats.
 - Sidebar collapse verified with before/after screenshots: the body text stays
